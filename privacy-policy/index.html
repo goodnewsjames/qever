@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Qever Privacy Policy: what information Qever stores, how notes sync, and how to contact us.">
+  <title>Privacy Policy | Qever</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --brand: #C39E18;
+      --ink: #3E3E3E;
+      --muted: #6C6C66;
+      --paper: #F8F8F4;
+      --line: #E5E4DC;
+      --link: #80670D;
+      --width: 800px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 16px/1.75 "Inter", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--link); text-underline-offset: 3px; }
+    a:hover { color: #5D4A09; }
+    a:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+    .topbar {
+      padding-top: env(safe-area-inset-top);
+      background: rgba(255, 255, 255, .72);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner, main, footer {
+      width: min(var(--width), calc(100% - 40px));
+      margin-inline: auto;
+    }
+    .topbar-inner {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      color: var(--ink);
+      font: 800 17px/1 "Manrope", sans-serif;
+      letter-spacing: .04em;
+      text-decoration: none;
+    }
+    .brand-mark { color: var(--brand); }
+    nav { display: flex; gap: 18px; font-size: 13px; }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+    main { padding: 66px 0 72px; }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--link);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    h1, h2 { font-family: "Manrope", sans-serif; line-height: 1.25; }
+    h1 { margin: 0; font-size: 40px; font-weight: 800; }
+    .updated { margin: 14px 0 28px; color: var(--muted); font-size: 14px; }
+    .intro { max-width: 680px; font-size: 18px; line-height: 1.65; }
+    .rule { height: 3px; width: 48px; margin: 32px 0; background: var(--brand); }
+    section { margin: 34px 0; }
+    h2 { margin: 0 0 10px; font-size: 21px; font-weight: 700; }
+    p { margin: 0 0 14px; }
+    ul { margin: 8px 0 16px; padding-left: 22px; }
+    li { padding-left: 4px; margin: 5px 0; }
+    footer {
+      padding: 20px 0 28px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer p { margin: 0; }
+    @media (max-width: 560px) {
+      .topbar-inner, main, footer { width: min(var(--width), calc(100% - 32px)); }
+      .topbar-inner { min-height: 58px; }
+      nav { gap: 12px; font-size: 12px; }
+      main { padding-top: 44px; }
+      h1 { font-size: 32px; }
+      .intro { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand">QEVER<span class="brand-mark">.</span></span>
+      <nav aria-label="Legal pages">
+        <a href="../terms-of-service/">Terms</a>
+        <a href="./" aria-current="page">Privacy</a>
+        <a href="../delete-account/">Delete account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <p class="eyebrow">Qever / Privacy</p>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Effective December 7, 2026</p>
+    <p class="intro">Qever is an offline-first notes app. This page explains what information the app handles, where it is stored, and which services help it work.</p>
+    <div class="rule" aria-hidden="true"></div>
+
+    <section>
+      <h2>Information Qever handles</h2>
+      <ul>
+        <li><strong>Account details:</strong> Firebase Authentication provides an account identifier, sign-in method, and, where provided, your email address and display name. Email and password credentials are processed by Firebase Authentication; Qever does not intentionally store passwords in notes or local Hive storage.</li>
+        <li><strong>Notes:</strong> note titles, text and rich-text content, tags, creation and modification dates, and note state such as favorite or deleted status.</li>
+        <li><strong>Feature-board information:</strong> when the feature board is used, Qever provides UserOrient with your Firebase user ID and available display name and email. UserOrient also processes the feedback and votes you submit and may collect optional device and app metadata under its default settings.</li>
+        <li><strong>Connectivity status:</strong> Qever checks whether a network connection is available so it can synchronize pending notes. The app uses this status to manage syncing.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Local notes and cloud sync</h2>
+      <p>Notes are stored on your device using Hive. Notes created in guest mode stay on that device until you link the guest account to an email or Google account. After a successful link, Qever can synchronize those notes with Cloud Firestore under the linked Firebase account's user ID. Syncing requires connectivity and may be delayed while offline.</p>
+      <p>A guest account is an anonymous Firebase account. If you link an email or Google credential to that same guest session and Firebase accepts the link, the account keeps its user ID and its associated notes. Signing in to a separate, pre-existing account does not automatically merge or transfer guest notes.</p>
+      <p>Signing out from the menu clears the local notes on that device. This does not necessarily remove cloud copies. Notes deleted in the app may remain in the trash or as deleted sync records until permanently removed.</p>
+    </section>
+
+    <section>
+      <h2>How information is used</h2>
+      <ul>
+        <li>To create and authenticate accounts.</li>
+        <li>To save, synchronize, and restore notes across sessions and devices.</li>
+        <li>To support feature voting and respond to feedback you choose to submit.</li>
+        <li>To diagnose operational problems and keep the app functioning.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Service providers</h2>
+      <p>Qever relies on Firebase Authentication and Cloud Firestore for accounts and cloud sync, Google for Google sign-in, and UserOrient for the feature-voting board. These providers process information under their own terms and privacy policies. Their infrastructure may process or store information in locations outside your country.</p>
+    </section>
+
+    <section>
+      <h2>Retention and your choices</h2>
+      <p>Local notes remain on your device until they are deleted, local app data is cleared, or the app is removed. Cloud notes and account information may remain in Firebase after you sign out. Qever currently has no in-app account-deletion control. To request account and cloud-note deletion, use the <a href="../delete-account/">Qever account deletion page</a> or contact <a href="mailto:goodnewsjame.dev@gmail.com">goodnewsjame.dev@gmail.com</a>.</p>
+      <p>You can choose whether to use an account, submit feedback, or provide optional profile details. You can also delete individual notes in the app; deleted notes may remain in Trash until permanently deleted.</p>
+    </section>
+
+    <section>
+      <h2>Security</h2>
+      <p>Qever uses Firebase services and user-specific records to provide authentication and sync. No internet transmission or storage method is completely secure, so please avoid storing information in Qever that you are not comfortable keeping in a notes app.</p>
+    </section>
+
+    <section>
+      <h2>Updates to this policy</h2>
+      <p>This policy may be updated as Qever changes. The effective date at the top shows when this version was published. Material changes will be reflected on this page.</p>
+    </section>
+
+    <section>
+      <h2>Contact</h2>
+      <p>Questions or privacy requests: <a href="mailto:goodnewsjame.dev@gmail.com">goodnewsjame.dev@gmail.com</a>.</p>
+    </section>
+  </main>
+
+  <footer><p>Qever Privacy Policy - <a href="../terms-of-service/">Terms of Service</a> - <a href="../delete-account/">Delete account</a></p></footer>
+</body>
+</html>

@@ -7,7 +7,7 @@ class TopRightChamferBorder extends ShapeBorder {
   final BorderSide side;
 
   const TopRightChamferBorder({
-    this.chamferSize = 20,
+    this.chamferSize = 18,
     this.side = BorderSide.none,
   });
 
