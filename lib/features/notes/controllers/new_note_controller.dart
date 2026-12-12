@@ -84,21 +84,9 @@ class NewNoteController extends ChangeNotifier {
     }
 
     return canSave;
-
-    // if (isNewNote) {
-    //   return newTitle != null || newContent != null;
-    // } else {
-    //   final newContentJson = jsonEncode(
-    //     content.toDelta().toJson(),
-    //   );
-    //   return (newTitle != note!.title ||
-    //           newContentJson != note!.contentJson ||
-    //           !listEquals(tags, note!.tags)) &&
-    //       (newTitle != null || newContent != null);
-    // }
   }
 
-  void saveNote(BuildContext context) {
+  Future<void> saveNote(BuildContext context) async {
     debugPrint('[DEBUG] saveNote called');
     final String? newTitle = title.isNotEmpty
         ? title
@@ -122,6 +110,8 @@ class NewNoteController extends ChangeNotifier {
       content: newContent,
       contentJson: contentJson,
       dateCreated: wasNewNote ? now : _note!.dateCreated,
+      isFavorite: wasNewNote ? false : _note!.isFavorite,
+      isDeleted: wasNewNote ? false : _note!.isDeleted,
       dateModified: now,
       tags: tags,
     );
@@ -135,52 +125,10 @@ class NewNoteController extends ChangeNotifier {
     notifyListeners();
 
     final notesProvider = context.read<NotesProvider>();
-    wasNewNote
-        ? notesProvider.addNote(note)
-        : notesProvider.updateNote(note);
+    if (wasNewNote) {
+      await notesProvider.addNote(note);
+    } else {
+      await notesProvider.updateNote(note);
+    }
   }
 }
-
-/*
-void saveNote(BuildContext context) {
-    final String? newTitle = title.isNotEmpty
-        ? title
-        : null;
-    final String? newContent =
-        content.toPlainText().trim().isNotEmpty
-        ? content.toPlainText().trim()
-        : null;
-    final String contentJson = jsonEncode(
-      content.toDelta().toJson(),
-    );
-    final DateTime now = DateTime.now();
-    // Reuse existing ID if not a new note, otherwise generate a new one
-    final bool wasNewNote = isNewNote;
-    final String activeId = wasNewNote
-        ? IdGenerator.generate()
-        : _note!.id;
-
-    final Note note = Note(
-      id: activeId,
-      title: newTitle,
-      content: newContent,
-      contentJson: contentJson,
-      dateCreated: wasNewNote ? now : _note!.dateCreated,
-      dateModified: now,
-      tags: tags,
-    );
-
-    _note = note;
-    _title = note.title ?? '';
-    _content = Document.fromJson(
-      jsonDecode(note.contentJson),
-    );
-    _tags = [...note.tags ?? []];
-    notifyListeners();
-
-    final notesProvider = context.read<NotesProvider>();
-    wasNewNote
-        ? notesProvider.addNote(note)
-        : notesProvider.updateNote(note);
-  }
- */

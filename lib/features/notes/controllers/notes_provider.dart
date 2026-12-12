@@ -1,5 +1,5 @@
-
 import 'package:material_ui/material_ui.dart';
+import 'package:qever/core/services/auth_service.dart';
 import 'package:qever/core/utils/extensions/extensions.dart';
 import 'package:qever/core/utils/constants/order_option.dart';
 import 'package:qever/features/notes/models/note.dart';
@@ -8,10 +8,36 @@ import 'package:qever/core/services/hive_service.dart';
 class NotesProvider extends ChangeNotifier {
   final List<Note> _notes = [];
   final HiveService _hiveService;
-
-  NotesProvider(this._hiveService);
+  bool get isAnonymousUser => AuthService.isAnonymousUser;
+  NotesProvider(this._hiveService)
+    : isBannerDismissed =
+          _hiveService.isGuestBannerDismissed;
   List<Note> get notes =>
       [..._notes.where(_test)]..sort(_compare);
+  List<Note> get favoriteNotes =>
+      [..._favoriteNotes.where(_test)]..sort(_compare);
+
+  List<Note> get _favoriteNotes => [
+    ..._notes.where((note) => note.isFavorite),
+  ];
+
+  Future<void> toggleFavorite(Note note) async {
+    final index = _notes.indexWhere(
+      (element) => element.id == note.id,
+    );
+
+    if (index == -1) return;
+
+    final updatedNote = note.copyWith(
+      isFavorite: !note.isFavorite,
+      needsSync: !isAnonymousUser,
+    );
+
+    await _hiveService.saveNote(updatedNote);
+
+    _notes[index] = updatedNote;
+    notifyListeners();
+  }
 
   bool _test(Note note) {
     final term = _searchTerm.toLowerCase().trim();
@@ -42,42 +68,66 @@ class NotesProvider extends ChangeNotifier {
   }
 
   Future<void> loadAllNotes() async {
-    final List<Note> notes = await _hiveService.loadAllNotes();
+    final List<Note> notes = await _hiveService
+        .loadAllNotes();
     _notes.clear();
     _notes.addAll(notes.where((n) => !n.isDeleted));
     notifyListeners();
   }
 
-  void addNote(Note note) {
-    _notes.add(note);
-    _hiveService.saveNote(note);
+  Future<void> addNote(Note note) async {
+    final newNote = note.copyWith(
+      needsSync: !isAnonymousUser,
+    );
+    await _hiveService.saveNote(newNote);
+    _notes.add(newNote);
     notifyListeners();
   }
 
-  void updateNote(Note note) {
-    final now = DateTime.now();
+  Future<void> markAllNotesForSync() async {
+    final localNotes = await _hiveService.loadAllNotes();
+    for (final note in localNotes) {
+      final updatedNote = note.copyWith(needsSync: true);
+
+      await _hiveService.saveNote(updatedNote);
+    }
+
+    await loadAllNotes();
+  }
+
+  Future<void> updateNote(Note note) async {
     final index = _notes.indexWhere(
       (element) => element.id == note.id,
     );
+
+    if (index == -1) return;
+
     final updatedNote = note.copyWith(
-      dateModified: now,
-      needsSync: true,
+      dateModified: DateTime.now(),
+      needsSync: !isAnonymousUser,
     );
-    if (index != -1) {
-      _notes[index] = updatedNote;
-      _hiveService.saveNote(updatedNote);
-      notifyListeners();
-    }
+
+    await _hiveService.saveNote(updatedNote);
+
+    _notes[index] = updatedNote;
+    notifyListeners();
   }
 
-  void deleteNote(Note note) {
-    final updatedNote = note.copyWith(
-      isDeleted: true,
-      needsSync: true,
-      dateModified: DateTime.now(),
-    );
+  Future<void> deleteNote(Note note) async {
+    if (isAnonymousUser) {
+      await _hiveService.deleteNote(note.id);
+    } else {
+      final updatedNote = note.copyWith(
+        isDeleted: true,
+        needsSync: true,
+        dateModified: DateTime.now(),
+      );
+
+      await _hiveService.saveNote(updatedNote);
+    }
+
     _notes.removeWhere((n) => n.id == note.id);
-    _hiveService.saveNote(updatedNote);
+
     notifyListeners();
   }
 
@@ -99,6 +149,16 @@ class NotesProvider extends ChangeNotifier {
   set isDecending(bool value) {
     _isDecending = value;
     notifyListeners();
+  }
+
+  bool isBannerDismissed;
+
+  Future<void> toogleIsBannerDismissed() async {
+    isBannerDismissed = !isBannerDismissed;
+    notifyListeners();
+    await _hiveService.setGuestBannerDismissed(
+      isBannerDismissed,
+    );
   }
 
   bool get isDecending => _isDecending;

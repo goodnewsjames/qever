@@ -8,6 +8,7 @@ import 'package:qever/features/authentication/screens/registration_page.dart';
 import 'package:qever/core/services/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fleather/fleather.dart';
+import 'package:flutter/material.dart' as flutter;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -42,10 +43,17 @@ class Qever extends StatelessWidget {
             final provider = NotesProvider(
               context.read<HiveService>(),
             );
-            context.read<SyncService>().addListener(() {
-              provider.loadAllNotes();
+            context.read<SyncService>().addListener(
+              () async {
+                await provider.loadAllNotes();
+              },
+            );
+            WidgetsBinding.instance.addPostFrameCallback((
+              _,
+            ) async {
+              await provider.loadAllNotes();
             });
-            return provider..loadAllNotes();
+            return provider;
           },
         ),
         ChangeNotifierProvider(
@@ -71,6 +79,19 @@ class Qever extends StatelessWidget {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.light,
+        builder: (context, child) {
+          final hostTheme = Theme.of(context);
+          return flutter.Theme(
+            data: flutter.ThemeData(
+              brightness: hostTheme.brightness,
+              fontFamily: hostTheme
+                  .textTheme
+                  .bodyMedium
+                  ?.fontFamily,
+            ),
+            child: child ?? const flutter.SizedBox.shrink(),
+          );
+        },
         localizationsDelegates:
             FleatherLocalizations.localizationsDelegates,
 
@@ -87,8 +108,11 @@ class Qever extends StatelessWidget {
                     color: primary,
                   );
                 }
-                return snapshot.hasData &&
-                        AuthService.isEmailVerified
+                final user = snapshot.data;
+
+                return (user != null &&
+                        (user.emailVerified ||
+                            user.isAnonymous))
                     ? MainPage()
                     : RegistrationPage();
               },

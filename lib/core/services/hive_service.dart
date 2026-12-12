@@ -4,8 +4,23 @@ import 'package:qever/features/notes/models/note.dart';
 class HiveService {
   late final Box _box;
   static const String _indexKey = "notes_index";
+  static const String _guestBannerDismissedKey =
+      "guest_banner_dismissed";
   Box get box => _box;
+  bool get isGuestBannerDismissed =>
+      _box.get(
+            _guestBannerDismissedKey,
+            defaultValue: false,
+          )
+          as bool;
 
+  Future<void> setGuestBannerDismissed(
+    bool dismissed,
+  ) async {
+    await _box.put(_guestBannerDismissedKey, dismissed);
+  }
+
+  bool get hasLocalNotes => _getIndex().isNotEmpty;
   Future<void> initialize() async {
     _box = await Hive.openBox("notebox");
   }
@@ -61,6 +76,8 @@ class HiveService {
   }
 
   Future<void> clearAllNotes() async {
+    final bannerDismissed = isGuestBannerDismissed;
     await _box.clear();
+    await setGuestBannerDismissed(bannerDismissed);
   }
 }

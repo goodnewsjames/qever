@@ -26,13 +26,14 @@ class NoteAdapter extends TypeAdapter<Note> {
       tags: (fields[3] as List?)?.cast<String>(),
       needsSync: fields[7] as bool,
       isDeleted: fields[8] as bool,
+      isFavorite: fields[9] == null ? false : fields[9] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Note obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.title)
       ..writeByte(1)
@@ -50,7 +51,9 @@ class NoteAdapter extends TypeAdapter<Note> {
       ..writeByte(7)
       ..write(obj.needsSync)
       ..writeByte(8)
-      ..write(obj.isDeleted);
+      ..write(obj.isDeleted)
+      ..writeByte(9)
+      ..write(obj.isFavorite);
   }
 
   @override

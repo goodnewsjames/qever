@@ -1,14 +1,15 @@
-import 'package:qever/features/notes/controllers/notes_provider.dart';
-import 'package:qever/features/notes/controllers/trash_controller.dart';
 import 'package:qever/core/utils/constants/constants.dart';
 import 'package:qever/common/widgets/dialogs/dialogs.dart';
 import 'package:qever/core/services/auth_service.dart';
+import 'package:qever/features/notes/controllers/notes_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class RegistrationController extends ChangeNotifier {
   bool _isRegisterMode = true;
+  bool get isAnonymousUser => AuthService.isAnonymousUser;
+  bool get hasUserData => AuthService.hasUserData;
   bool get isRegisterMode => _isRegisterMode;
   set isRegisterMode(bool value) {
     _isRegisterMode = value;
@@ -54,83 +55,153 @@ class RegistrationController extends ChangeNotifier {
   }
 
   bool get isLoading => _isLoading;
+  void toggleIsRegiterMode() {
+    isRegisterMode = !isRegisterMode;
+  }
 
-  Future<void> _clearLocalData(BuildContext context) async {
-    final notesProvider = context.read<NotesProvider>();
-    final trashController = context.read<TrashController>();
-    await notesProvider.clearAllNotes();
-    trashController.clearTrash();
+  String _authErrorMessage(Object error) {
+    if (error is FirebaseAuthException) {
+      return authExceptionMapper[error.code] ??
+          "An unknown error occurred!";
+    }
+
+    final errorDetails = error.toString().toLowerCase();
+    final networkIndicators = [
+      'network',
+      'internet',
+      'offline',
+      'connection',
+      'socket',
+      'host lookup',
+      'timeout',
+      'timed out',
+      'unreachable',
+    ];
+    final isNetworkError = networkIndicators.any(
+      (indicator) => errorDetails.contains(indicator),
+    );
+
+    return isNetworkError
+        ? authExceptionMapper['network-request-failed']!
+        : "An unknown error occurred!";
   }
 
   Future<void> authenticateWithEmailAndPassword(
     BuildContext context,
   ) async {
     isLoading = true;
+
     try {
-      await _clearLocalData(context);
       if (_isRegisterMode) {
+        final shouldSyncGuestNotes =
+            AuthService.isAnonymousUser &&
+            AuthService.hasUserData;
+        final notesProvider = shouldSyncGuestNotes
+            ? context.read<NotesProvider>()
+            : null;
+
         await AuthService.register(
           fullName: fullName,
           email: email,
           password: password,
         );
 
-        // Auto-login immediately after signup
-        await AuthService.login(
-          email: email,
-          password: password,
-        );
+        if (notesProvider != null) {
+          await notesProvider.markAllNotesForSync();
+        }
 
         if (!context.mounted) return;
-        isLoading = false;
+
         await showMessageDialog(
           context: context,
           message:
-              "A verification email was sent to the provided email address. Please confirm your email to proceed to the app.",
+              "A verification link was sent to the provided email address. "
+              "Please verify your email to sign in to the app.",
         );
-        isLoading = true;
-        while (!AuthService.isEmailVerified) {
-          await Future.delayed(
-            Duration(seconds: 5),
-            () => AuthService.user?.reload(),
-          );
-        }
+        isRegisterMode = false;
+        await AuthService.logout();
+
+        return;
       } else {
         await AuthService.login(
           email: email,
           password: password,
         );
+
         if (!AuthService.isEmailVerified) {
           if (!context.mounted) return;
-          isLoading = false;
+
           await showMessageDialog(
             context: context,
             message:
-                "Your email is not verified yet. A verification email was sent during registration. Please verify to proceed.",
+                "Your email is not verified yet. A verification link was sent to $email. "
+                "Please click the link to verify your email before proceeding.",
           );
-          isLoading = true;
-          while (!AuthService.isEmailVerified) {
-            await Future.delayed(
-              Duration(seconds: 5),
-              () => AuthService.user?.reload(),
-            );
-          }
+          isRegisterMode = false;
+
+          return;
         }
+      }
+
+      if (context.mounted) {
+        Navigator.of(
+          context,
+        ).popUntil((route) => route.isFirst);
       }
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
 
-      showMessageDialog(
+      await showMessageDialog(
+        context: context,
+        message: _authErrorMessage(e),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('Authentication error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!context.mounted) return;
+
+      await showMessageDialog(
+        context: context,
+        message: _authErrorMessage(e),
+      );
+    } finally {
+      isLoading = false;
+    }
+  }
+
+  Future<void> authenticateAnonymously(
+    BuildContext context,
+  ) async {
+    isLoading = true;
+
+    try {
+      final currentUser = AuthService.user;
+
+      if (AuthService.isAnonymousUser) {
+        if (context.mounted) {
+          Navigator.pop(context);
+        }
+        return;
+      }
+
+      if (currentUser != null) return;
+
+      await AuthService.anonymousLogin();
+    } catch (e, stackTrace) {
+      debugPrint('Anonymous authentication error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+
+      await showMessageDialog(
         context: context,
         message:
-            authExceptionMapper[e.code] ??
-            "An unknown error occured!",
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      showMessageDialog(
-        context: context,
-        message: "An unknown error occured!",
+            e is FirebaseAuthException &&
+                e.code == 'network-request-failed'
+            ? 'Internet connection required\n'
+                  'Please connect to the internet to get started. '
+                  'You can use Qever offline afterwards.'
+            : _authErrorMessage(e),
       );
     } finally {
       isLoading = false;
@@ -142,15 +213,42 @@ class RegistrationController extends ChangeNotifier {
   }) async {
     isLoading = true;
     try {
-      await _clearLocalData(context);
+      final shouldSyncGuestNotes =
+          AuthService.isAnonymousUser &&
+          AuthService.hasUserData;
+      final notesProvider = shouldSyncGuestNotes
+          ? context.read<NotesProvider>()
+          : null;
+
       await AuthService.signInWithGoogle();
+
+      if (notesProvider != null) {
+        await notesProvider.markAllNotesForSync();
+      }
+
+      if (context.mounted) {
+        Navigator.of(
+          context,
+        ).popUntil((route) => route.isFirst);
+      }
     } on NoGoogleAccountChosenException {
       return;
-    } catch (e) {
+    } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
-      showMessageDialog(
+
+      await showMessageDialog(
         context: context,
-        message: e.toString(),
+        message: _authErrorMessage(e),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('Google authentication error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!context.mounted) return;
+
+      await showMessageDialog(
+        context: context,
+        message: _authErrorMessage(e),
       );
     } finally {
       isLoading = false;
@@ -165,25 +263,28 @@ class RegistrationController extends ChangeNotifier {
     try {
       await AuthService.resetPassword(email: email);
       if (!context.mounted) return;
-      showMessageDialog(
+      await showMessageDialog(
         context: context,
         message:
-            "A reset password link has been sent to $email. Open the link to reset your password",
+            "If an account exists with this email address $email, a password reset link will be sent to your inbox. Please check your email, including your spam or junk folder, and follow the instructions to reset your password.",
       );
+      if (!context.mounted) return;
+      isRegisterMode = false;
+      Navigator.of(context).pop();
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
 
       showMessageDialog(
         context: context,
-        message:
-            authExceptionMapper[e.code] ??
-            "An unknown error occured!",
+        message: _authErrorMessage(e),
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('Reset password error: $e');
+      debugPrintStack(stackTrace: stackTrace);
       if (!context.mounted) return;
-      showMessageDialog(
+      await showMessageDialog(
         context: context,
-        message: "An unknown error occured!",
+        message: _authErrorMessage(e),
       );
     } finally {
       isLoading = false;

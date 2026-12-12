@@ -9,7 +9,10 @@ class CloudService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   User? get currentUser => _auth.currentUser;
-  bool get isLoggedIn => currentUser != null;
+  bool get isLoggedIn {
+    final user = currentUser;
+    return user != null && !user.isAnonymous;
+  }
 
   CollectionReference<Map<String, dynamic>>?
   get _notesCollection {

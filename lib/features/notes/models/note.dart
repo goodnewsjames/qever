@@ -32,6 +32,9 @@ class Note {
   @HiveField(8)
   bool isDeleted;
 
+  @HiveField(9, defaultValue: false)
+  bool isFavorite;
+
   Note({
     required this.id,
     required this.contentJson,
@@ -42,6 +45,7 @@ class Note {
     this.tags,
     this.needsSync = true,
     this.isDeleted = false,
+    this.isFavorite = false
   });
 
   Map<String, dynamic> toMap() {
@@ -53,6 +57,7 @@ class Note {
       'dateCreated': dateCreated,
       'dateModified': dateModified,
       'isDeleted': isDeleted,
+      'isFavorite': isFavorite,
     };
   }
 
@@ -84,6 +89,7 @@ class Note {
       dateCreated: dateTimeFromData(data['dateCreated']),
       dateModified: dateTimeFromData(data['dateModified']),
       isDeleted: data['isDeleted'] as bool? ?? false,
+      isFavorite: data['isFavorite'] as bool? ?? false,
       needsSync: false,
     );
   }
@@ -96,6 +102,7 @@ class Note {
     DateTime? dateModified,
     bool? needsSync,
     bool? isDeleted,
+    bool? isFavorite,
   }) {
     return Note(
       id: id,
@@ -104,9 +111,11 @@ class Note {
       contentJson: contentJson ?? this.contentJson,
       tags: tags ?? this.tags,
       dateCreated: dateCreated,
-      dateModified: dateModified ?? DateTime.now(),
+      dateModified: dateModified ?? this.dateModified,
       needsSync: needsSync ?? this.needsSync,
       isDeleted: isDeleted ?? this.isDeleted,
+      isFavorite: isFavorite ?? this.isFavorite,
+
     );
   }
 }

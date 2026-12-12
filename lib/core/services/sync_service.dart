@@ -8,8 +8,17 @@ import 'package:qever/features/notes/models/note.dart';
 import 'package:qever/core/services/auth_service.dart';
 import 'package:qever/core/services/cloud_service.dart';
 import 'package:qever/core/services/hive_service.dart';
+import 'package:userorient_flutter/userorient_flutter.dart';
 
 class SyncService {
+  SyncService({
+    required CloudService cloud,
+    required HiveService hive,
+  }) : _cloud = cloud,
+       _hive = hive {
+    _startListening();
+  }
+
   final CloudService _cloud;
   final HiveService _hive;
   final List<VoidCallback> _listeners = [];
@@ -25,18 +34,19 @@ class SyncService {
   bool _isOnline = true;
   bool get isOnline => _isOnline;
 
-  SyncService({
-    required CloudService cloud,
-    required HiveService hive,
-  }) : _cloud = cloud,
-       _hive = hive {
-    _startListening();
-  }
-
   void _startListening() {
     // Listen to Auth Changes
     _authSub = AuthService.userStream.listen((user) {
       if (user != null) {
+        UserOrient.identify(
+          id: user.uid,
+          name: user.displayName,
+          email: user.email,
+        );
+        if (user.isAnonymous) {
+          _cleanupListeners();
+          return;
+        }
         _isOnline =
             true; // Assume online on login initially
         _setupFirestoreListener();

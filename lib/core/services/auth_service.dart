@@ -1,13 +1,20 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, debugPrint;
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:qever/core/services/hive_service.dart';
+import 'package:userorient_flutter/userorient_flutter.dart';
 
 class AuthService {
   AuthService._();
 
   static final _auth = FirebaseAuth.instance;
+  static late final HiveService _hiveService;
 
-  static Future<void> initialize() async {
+  static Future<void> initialize(
+    HiveService hiveService,
+  ) async {
+    _hiveService = hiveService;
     if (kIsWeb) {
       await _auth.setPersistence(Persistence.LOCAL);
     }
@@ -15,70 +22,86 @@ class AuthService {
 
   static User? get user => _auth.currentUser;
   static bool get isAuthenticated => user != null;
-
+  static bool get isAnonymousUser =>
+      user?.isAnonymous ?? false;
+  static bool get hasUserData => _hiveService.hasLocalNotes;
   static Stream<User?> get userStream =>
       _auth.userChanges();
-
   static bool get isEmailVerified =>
       user?.emailVerified ?? false;
 
+  /// Register
   static Future<void> register({
     required String fullName,
     required String email,
     required String password,
   }) async {
-    try {
-      final credential = await _auth
+    final currentUser = _auth.currentUser;
+    final UserCredential userCredential;
+    if (currentUser != null &&
+        currentUser.isAnonymous &&
+        hasUserData) {
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: password,
+      );
+      // Upgrade user account
+      userCredential = await currentUser.linkWithCredential(
+        credential,
+      );
+    } else {
+      // create a new account
+      userCredential = await _auth
           .createUserWithEmailAndPassword(
             email: email,
             password: password,
           );
-
-      final user = credential.user;
-      if (user != null) {
-        await user.sendEmailVerification();
-        await user.updateDisplayName(fullName);
-        await user.reload();
-      }
-    } catch (e) {
-      rethrow;
     }
+    final user = userCredential.user;
+    if (user == null) {
+      throw Exception(
+        'Registration failed. No user was returned.',
+      );
+    }
+    await user.updateDisplayName(fullName);
+    await user.sendEmailVerification();
   }
 
+  /// Log in
   static Future<void> login({
     required String email,
     required String password,
   }) async {
-    try {
-      await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    } catch (e) {
-      rethrow;
+    await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  /// Anonymous Login
+  static Future<void> anonymousLogin() async {
+    if (user == null) {
+      await _auth.signInAnonymously();
     }
   }
 
+  /// Authenticate with Google
   static Future<UserCredential> signInWithGoogle() async {
-    // Web: Use signInWithPopup directly from FirebaseAuth (handles GIS popup/webview)
+    final currentUser = _auth.currentUser;
+
     if (kIsWeb) {
-      try {
-        return await _auth.signInWithPopup(
-          GoogleAuthProvider(),
-        );
-      } catch (e) {
-        throw Exception('Google Sign-In failed on Web: $e');
+      final provider = GoogleAuthProvider();
+
+      if (currentUser != null &&
+          currentUser.isAnonymous &&
+          hasUserData) {
+        return await currentUser.linkWithPopup(provider);
       }
+      return await _auth.signInWithPopup(provider);
     }
-
-    // Mobile: Use GoogleSignIn plugin
-    final GoogleSignIn googleSignIn = GoogleSignIn.instance;
-    await googleSignIn.initialize();
-
     try {
       final GoogleSignInAccount googleUser =
-          await googleSignIn.authenticate();
-
+          await GoogleSignIn.instance.authenticate();
 
       final GoogleSignInAuthentication googleAuth =
           googleUser.authentication;
@@ -87,78 +110,48 @@ class AuthService {
         idToken: googleAuth.idToken,
       );
 
-      return await FirebaseAuth.instance
-          .signInWithCredential(credential);
+      if (currentUser != null &&
+          currentUser.isAnonymous &&
+          hasUserData) {
+        return await currentUser.linkWithCredential(
+          credential,
+        );
+      }
+
+      return await _auth.signInWithCredential(credential);
     } on GoogleSignInException catch (e) {
-      // Handling cancellation properly
       if (e.code == GoogleSignInExceptionCode.canceled) {
         throw NoGoogleAccountChosenException();
       }
+
       throw Exception(
         'Google Sign-In failed: ${e.code} - ${e.description}',
       );
-    } catch (e) {
-      throw Exception(
-        'Unexpected error during Google Sign-In: $e',
-      );
     }
   }
 
-  static Future<void> reloadUser() async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-
-    try {
-      await user.reload();
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found' ||
-          e.code == 'user-disabled') {
-        // User might have been deleted/disabled by admin
-        // Force logout to clean up state
-        await logout();
-        throw FirebaseAuthException(
-          code: e.code,
-          message:
-              'Your account has been invalid. Please login again.',
-        );
-      }
-      rethrow;
-    } catch (e) {
-      throw Exception('Failed to reload user: $e');
-    }
-  }
-
+  /// Reset Password
   static Future<void> resetPassword({
     required String email,
   }) async {
-    try {
-      await _auth.sendPasswordResetEmail(email: email);
-    } on FirebaseAuthException catch (e) {
-      throw FirebaseAuthException(
-        code: e.code,
-        message: e.message ?? 'Password reset failed',
-      );
-    } catch (e) {
-      throw Exception('Password reset failed: $e');
-    }
+    await _auth.sendPasswordResetEmail(email: email);
   }
 
+  /// Log out
   static Future<void> logout() async {
+    await _auth.signOut();
     try {
-      if (kIsWeb) {
-        // On web, just sign out of Firebase.
-        // GoogleSignIn.disconnect() or signOut() on web might be tricky depending on strictness
-        // but FirebaseAuth signOut is the primary action.
-        await _auth.signOut();
-      } else {
-        // Mobile
-        await GoogleSignIn.instance.signOut();
-        await _auth.signOut();
-      }
+      await UserOrient.logout();
     } catch (e) {
-      // Even if one fails, try to force local sign out state if possible
-      // But rethrow so UI knows something went wrong (optional)
-      throw Exception('Logout failed: $e');
+      debugPrint('UserOrient sign-out error: $e');
+    }
+
+    if (!kIsWeb) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (e) {
+        debugPrint('Google sign-out error: $e');
+      }
     }
   }
 }
