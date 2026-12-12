@@ -7,14 +7,19 @@ class NoteIconButtonOutlined extends StatelessWidget {
     super.key,
     required this.icon,
     required this.onPressed,
+    this.padding,
+    this.size
   });
   final FaIconData icon;
   final VoidCallback? onPressed;
+  final EdgeInsetsGeometry? padding;
+  final double? size;
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      padding: padding,
       onPressed: onPressed,
-      icon: FaIcon(icon),
+      icon: FaIcon(icon, size: size),
       style: IconButton.styleFrom(
         backgroundColor: primary,
         foregroundColor: white,

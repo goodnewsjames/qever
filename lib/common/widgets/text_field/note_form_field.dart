@@ -20,6 +20,7 @@ class NoteFormField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction,
     this.keyboardType,
+    this.focusNode,
   });
 
   final TextEditingController? controller;
@@ -37,6 +38,7 @@ class NoteFormField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final TextInputType? keyboardType;
   final TextStyle? style;
+  final FocusNode? focusNode;
   final Key? fieldKey;
 
   @override
@@ -47,6 +49,7 @@ class NoteFormField extends StatelessWidget {
       controller: controller,
       autofocus: autofocus,
       obscureText: obscureText,
+      focusNode: focusNode,
       style: style,
       textCapitalization: textCapitalization,
       textInputAction: textInputAction,

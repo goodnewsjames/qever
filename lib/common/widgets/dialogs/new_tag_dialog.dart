@@ -1,6 +1,6 @@
 import 'package:qever/common/widgets/dialogs/dialog_card.dart';
 import 'package:qever/common/widgets/buttons/note_button.dart';
-import 'package:qever/common/widgets/note_form_field.dart';
+import 'package:qever/common/widgets/text_field/note_form_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 class NewTagDialog extends StatefulWidget {

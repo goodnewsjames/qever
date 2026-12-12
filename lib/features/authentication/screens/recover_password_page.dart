@@ -1,6 +1,7 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:qever/common/widgets/buttons/note_back_button.dart';
 import 'package:qever/common/widgets/buttons/note_button.dart';
-import 'package:qever/common/widgets/note_form_field.dart';
+import 'package:qever/common/widgets/text_field/note_form_field.dart';
 import 'package:qever/core/utils/constants/constants.dart';
 import 'package:qever/core/utils/validators/validator.dart';
 import 'package:qever/features/authentication/controllers/registration_controller.dart';
@@ -18,7 +19,8 @@ class RecoverPasswordPage extends StatefulWidget {
 class _RecoverPasswordPageState
     extends State<RecoverPasswordPage> {
   late final TextEditingController emailController;
-  GlobalKey<FormFieldState> emailKey = GlobalKey();
+  GlobalKey<FormState> emailFormKey =
+      GlobalKey<FormState>();
 
   @override
   void initState() {
@@ -37,75 +39,89 @@ class _RecoverPasswordPageState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: NoteBackButton(),
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsets.only(left:8.0),
+          child: NoteBackButton(),
+        ),
         title: Text("Recover Password"),
       ),
 
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Center(
-          child: Form(
-            key: emailKey,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment:
-                  CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  "Don't worry! Happens to the best of us!",
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 24),
-                NoteFormField(
-                  controller: emailController,
-                  key: emailKey,
-                  fillColor: white,
-                  filled: true,
-                  labelText: "Email",
-                  validator: Validator.emailValidator,
-                ),
-                SizedBox(height: 24),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16.0,
+          ),
+          child: Center(
+            child: Form(
+              key: emailFormKey,
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: 120),
 
-                SizedBox(
-                  height: 48,
-                  child: Selector<RegistrationController, bool>(
-                    selector: (_, controller) =>
-                        controller.isLoading,
-                    builder: (_, isLoading, _) => NoteButton(
-                      onPressed: isLoading
-                          ? null
-                          : () {
-                              if (emailKey.currentState
-                                      ?.validate() ??
-                                  false) {
-                                context
-                                    .read<
-                                      RegistrationController
-                                    >()
-                                    .resetPassword(
-                                      context: context,
-                                      email: emailController
-                                          .text
-                                          .trim(),
-                                    );
-                              }
-                            },
-                      child: isLoading
-                          ? SizedBox(
-                              width: 24,
-                              height: 24,
-                              child:
-                                  CircularProgressIndicator(
-                                    color: white,
-                                  ),
-                            )
-                          : Text(
-                              "Send me a recovery link!",
-                            ),
+                  Text(
+                    "Don't worry, it also happens to the best of us!",
+                    style: GoogleFonts.manrope(
+                      fontSize:20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: 24),
+                  NoteFormField(
+                    controller: emailController,
+                    fillColor: white,
+                    filled: true,
+                    labelText: "Email",
+                    validator: Validator.emailValidator,
+                  ),
+                  SizedBox(height: 24),
+
+                  SizedBox(
+                    height: 48,
+                    child: Selector<RegistrationController, bool>(
+                      selector: (_, controller) =>
+                          controller.isLoading,
+                      builder: (_, isLoading, _) => NoteButton(
+                        onPressed: isLoading
+                            ? null
+                            : () {
+                                if (emailFormKey.currentState
+                                        ?.validate() ??
+                                    false) {
+                                  context
+                                      .read<
+                                        RegistrationController
+                                      >()
+                                      .resetPassword(
+                                        context: context,
+                                        email: emailController
+                                            .text
+                                            .trim(),
+                                      );
+                                }
+                              },
+                        child: isLoading
+                            ? SizedBox(
+                                width: 24,
+                                height: 24,
+                                child:
+                                    CircularProgressIndicator(
+                                      color: white,
+                                    ),
+                              )
+                            : Text(
+                                "Send me a recovery link!",
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  SizedBox(height: 24),
+                ],
+              ),
             ),
           ),
         ),
