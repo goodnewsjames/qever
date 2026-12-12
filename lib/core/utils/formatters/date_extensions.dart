@@ -84,7 +84,7 @@ String formatSmartDate(DateTime dateTime) {
   }
 
   return DateFormat(
-    'EEEE d MMM · hh:mm a',
+    'EEEE, d MMM yyy · hh:mm a',
   ).format(dateTime);
 }
 

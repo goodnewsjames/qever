@@ -29,9 +29,11 @@ class EditorWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: CustomScrollView(
+
         controller: scrollController,
         slivers: [
           SliverToBoxAdapter(
+
             child: Column(
               children: [
                 TextFormField(
@@ -71,16 +73,19 @@ class EditorWidget extends StatelessWidget {
               ],
             ),
           ),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: FleatherTheme(
-              data: EditorTheme.light(),
-              child: FleatherEditor(
-                padding: EdgeInsets.symmetric(horizontal: 4),
-                focusNode: contentFocusNode,
-                controller: fleatherController,
-                editorKey: _editorKey,
-                // readOnly: readOnly,
+          SliverPadding(
+            padding: EdgeInsets.only(bottom: 32),
+            sliver: SliverFillRemaining(
+              hasScrollBody: false,
+              child: FleatherTheme(
+                data: EditorTheme.light(),
+                child: FleatherEditor(
+                  scrollPhysics: NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(left: 4, right: 4,),
+                  focusNode: contentFocusNode,
+                  controller: fleatherController,
+                  editorKey: _editorKey,
+                ),
               ),
             ),
           ),

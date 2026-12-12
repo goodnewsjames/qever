@@ -47,7 +47,7 @@ class EditorTheme {
       ),
       strikethrough: const TextStyle(
         decoration: TextDecoration.lineThrough,
-        decorationThickness: 1.8,
+        decorationThickness: 1.6,
         fontWeight: FontWeight.w400
       ),
       link: const TextStyle(

@@ -14,11 +14,12 @@ class NoteToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       child: FleatherToolbar.basic(
+
         controller: controller,
         editorKey: editorKey,
         padding: EdgeInsets.zero,
-        
-      
+
+
       ),
     );
   }

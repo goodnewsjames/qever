@@ -61,7 +61,7 @@ class _NoteMetadataState extends State<NoteMetadata> {
               Expanded(
                 flex: 3,
                 child: Text(
-                  "Created",
+                  "Created on ",
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: grey500,
@@ -71,7 +71,7 @@ class _NoteMetadataState extends State<NoteMetadata> {
               Expanded(
                 flex: 5,
                 child: Text(
-                  formatShortDateTime(widget.note!.dateCreated),
+                  formatSmartDate(widget.note!.dateCreated),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontStyle: FontStyle.italic,

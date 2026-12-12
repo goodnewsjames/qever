@@ -1,6 +1,5 @@
 import 'dart:async' show Timer;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:qever/common/widgets/buttons/note_back_button.dart';
 import 'package:qever/core/utils/constants/constants.dart';
 import 'package:qever/features/notes/controllers/new_note_controller.dart';
@@ -35,7 +34,6 @@ class _NewOrEditNotePageState
   final GlobalKey<EditorState> _editorKey =
       GlobalKey<EditorState>();
   Timer? _autoSaveTimer;
-  bool isKeyboardDismissed = false;
 
   @override
   void initState() {
@@ -62,10 +60,12 @@ class _NewOrEditNotePageState
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void didChangeAppLifecycleState(
+    AppLifecycleState state,
+  ) async {
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
-      _saveNote();
+      await _saveNote();
     }
     super.didChangeAppLifecycleState(state);
   }
@@ -85,18 +85,21 @@ class _NewOrEditNotePageState
 
   void _startAutoSaveTimer() {
     _autoSaveTimer?.cancel();
-    _autoSaveTimer = Timer(const Duration(seconds: 5), () {
-      if (newNoteController.canSaveNote) {
-        _saveNote();
-      }
-    });
+    _autoSaveTimer = Timer(
+      const Duration(seconds: 5),
+      () async {
+        if (newNoteController.canSaveNote) {
+          await _saveNote();
+        }
+      },
+    );
   }
 
-  void _saveNote() {
+  Future<void> _saveNote() async {
     newNoteController.content = fleatherController.document;
     if (newNoteController.canSaveNote) {
       try {
-        newNoteController.saveNote(context);
+        await newNoteController.saveNote(context);
       } catch (e) {
         debugPrint("Save failed during disposal: $e");
       }
@@ -107,11 +110,10 @@ class _NewOrEditNotePageState
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didpop, result) {
+      onPopInvokedWithResult: (didpop, result) async {
         if (didpop) return;
-        isKeyboardDismissed = true;
         contentFocusNode.unfocus();
-        _saveNote();
+        await _saveNote();
         if (!context.mounted) return;
         Navigator.pop(context);
       },
@@ -122,11 +124,6 @@ class _NewOrEditNotePageState
           leadingWidth: 64,
           title: Text(
             widget.isNewNote ? "New Note" : "Edit Note",
-            style: GoogleFonts.poppins(
-              color: primary,
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-            ),
           ),
 
           leading: Padding(
@@ -150,22 +147,19 @@ class _NewOrEditNotePageState
                   titleController: titleController,
                   titleFocusNode: titleFocusNode,
                 ),
-
                 ListenableBuilder(
-                      listenable: contentFocusNode,
-                      builder: (context, child) {
-                        if (!contentFocusNode.hasFocus) {
-                          return const SizedBox.shrink();
-                        }
-                        
-                    
-                        return NoteToolbar(
-                          controller: fleatherController,
-                          editorKey: _editorKey,
-                        );
-                      },
-                    )
-                
+                  listenable: contentFocusNode,
+                  builder: (context, child) {
+                    if (!contentFocusNode.hasFocus) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return NoteToolbar(
+                      controller: fleatherController,
+                      editorKey: _editorKey,
+                    );
+                  },
+                ),
               ],
             ),
           ),
