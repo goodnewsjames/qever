@@ -11,6 +11,7 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+assets/images/goodnews-james.jpg
 
 # IntelliJ related
 *.iml
@@ -31,7 +32,14 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/android/build/
 /coverage/
+
+# Local Firebase client configuration and CLI cache
+/lib/firebase_options.dart
+**/google-services.json
+**/GoogleService-Info.plist
+.firebase/
 
 # Symbolication related
 app.*.symbols
@@ -43,6 +51,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
-
+/android/key.properties
+*.jks
+*.keystore
 # Widget Preview related
 .widget_preview/
