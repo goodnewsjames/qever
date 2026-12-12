@@ -4,7 +4,7 @@ description: "A modern note-taking application."
 
 publish_to: 'none' 
 
-version: 1.0.1+2
+version: 1.0.1+6
 
 environment:
   sdk: ^3.9.2
@@ -17,12 +17,9 @@ dependencies:
   google_fonts: ^9.0.0
   provider: ^6.1.5+1
   intl: ^0.20.2
-  firebase_core: ^4.1.1
-  firebase_auth: ^6.1.0
   google_sign_in: ^7.2.0
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  cloud_firestore: ^6.1.2
   uuid: ^4.5.2
   connectivity_plus: ^7.0.0
   fleather: ^1.28.0
@@ -32,7 +29,18 @@ dependencies:
     sdk: flutter
   material_ui: ^1.12.0
   diff_animated_list: ^0.0.1
-  userorient_flutter: ^2.1.2
+  userorient_flutter:
+    git:
+      url: https://github.com/UserOrient/userorient-flutter.git
+      ref: efaa6d684f0bc124fd6ad835f4cf34d299a7eb48
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
+  webview_flutter: ^4.14.1
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  line_icons: ^2.0.3
+  top_snackbar_flutter: ^3.5.0
  
 dev_dependencies:
   flutter_test:
@@ -48,6 +56,7 @@ flutter:
   
   assets:
     - assets/images/
+    - assets/splash/
 
   fonts:
     - family: Recoleta
@@ -63,6 +72,6 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/app-icon.png
+  image_path: assets/images/app-icon.png
   remove_alpha_ios: true
   adaptive_icon_background: "#F4F8F8"
