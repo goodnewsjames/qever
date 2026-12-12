@@ -26,11 +26,11 @@ The project utilizes a curated selection of industry-standard packages to provid
 
 ### User Authentication
 *   Firebase Core and Auth: Scalable authentication backend.
-*   Google Sign In: Integration for Google OAuth authentication.
-*   Flutter Facebook Auth: Integration for Facebook OAuth authentication.
+*   Google Sign In: Optional Google authentication provider.
+*   Anonymous authentication: Guest access before account registration.
 
 ### UI and Content
-*   Flutter Quill: A rich-text editor supporting the Delta format for structured content storage.
+*   Fleather: A rich-text editor supporting the Delta format for structured content storage.
 *   Google Fonts: Integration for modern typography.
 *   Font Awesome Flutter: Enhanced iconography system.
 
@@ -96,46 +96,99 @@ The synchronization engine handles complex scenarios:
 *   Multi-layered authentication prevents unauthorized access.
 *   Explicit data-clearing protocols ensure that local Hive storage is wiped during logout and login sessions to protect user privacy.
 
-## Setup and Development
+## Clone and Run
 
-### Configuration
-1.  Establish a Firebase project in the Google Cloud Console.
-2.  Generate the [firebase_options.dart](cci:7://file:///home/devgoodnews/Resources/awesome_notes/lib/firebase_options.dart:0:0-0:0) file using the FlutterFire CLI and place it in the `lib/` directory.
-3.  Configure Facebook and Google credentials in their respective developer portals.
-4.  Run `dart run build_runner build` to generate the necessary Hive TypeAdapters.
+### Requirements
 
-### Execution
-*   Ensure a compatible Flutter SDK version (>= 3.9.2) is installed.
-*   Execute `flutter pub get` to install dependencies.
-*   Launch the application using `flutter run`.
+* Flutter with Dart SDK 3.9.2 or newer (`flutter doctor` can check the local setup).
+* Android SDK and Java 17 for Android builds.
+* A Firebase project for app startup, authentication, and cloud sync.
 
-## 🛠 First-Time App Setup
+Clone the repository, change into its root directory, then install packages:
 
-This project uses Firebase for authentication and sync. For security, API keys are not included in the repository.
+```sh
+flutter pub get
+```
 
-1. **Install Flutterfire CLI**: `dart pub global activate flutterfire_cli`
-2. **Project Configuration**:
-   - Run `flutterfire configure` in the project root.
-   - Select your Firebase project.
-   - This will automatically generate your local `lib/firebase_options.dart`.
-3. **Alternative**: Rename `lib/firebase_options_example.dart` to `lib/firebase_options.dart` and manually paste your keys.
-4. **Finalize**: Run `flutter pub get` and `flutter run`.
-**TODO**
+### Configure Firebase
 
-<!-- Clean hive storage after logout  -->
-<!-- Log user in immediately after sign up  -->
-<!-- Whole pages scrolls -->
-<!-- Reduce toolbar white space  -->
-<!-- Increase the line spacing  -->
-<!-- Remove save button and add save on exit -->
-<!-- Add tag not working  -->
-<!-- Optimize typing experience  -->
-<!-- Change font to a more typing friendly fonts -->
-<!-- Reduce fonts size and adjust text align -->
-<!-- Adjust text editing focus to match page focus -->
-<!-- Ability to move cursor around page -->
-<!-- Show more of the contents in the main page -->
-<!-- Remove Facebook auth  -->
-add guest mode 
-<!-- fix poping on back button -->
+1. Create a Firebase project and register an Android app with application ID `com.devgoodnews.qever` (the current ID in `android/app/build.gradle.kts`). If you change the Android application ID, register that ID instead.
+2. Install Node.js, then install the Firebase CLI and FlutterFire CLI and sign in:
+
+   ```sh
+  npm install -g firebase-tools
+   firebase login
+   dart pub global activate flutterfire_cli
+   ```
+
+   Ensure the Dart pub cache `bin` directory is on your `PATH` if the `flutterfire` command is not found.
+3. From the repository root, configure the platforms you intend to run. For Android:
+
+   ```sh
+   flutterfire configure --project=your-firebase-project-id --platforms=android
+   ```
+
+   This generates `lib/firebase_options.dart` and the Android `google-services.json`. Configure additional platforms with FlutterFire if needed. These generated, project-specific client files are ignored by Git; do not commit them.
+4. In Firebase Console, enable the Authentication providers the app uses: Anonymous and Email/Password. Enable Google if you want Google sign-in.
+5. If enabling Google sign-in for Android, get the debug signing fingerprints with `(cd android && ./gradlew signingReport)`, register the SHA-1 and SHA-256 fingerprints on the Firebase Android app, then rerun `flutterfire configure` from the repository root.
+6. Create a Cloud Firestore database and apply the owner-only rules below. The app stores notes at `users/{userId}/notes/{noteId}`. These rules ensure a signed-in user can access only their own notes:
+
+   ```firestore
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{userId}/notes/{noteId} {
+         allow read, write: if request.auth != null
+           && request.auth.uid == userId;
+       }
+     }
+   }
+   ```
+
+   Publish the rules from Firebase Console under Firestore Database > Rules. Do not use open rules such as `allow read, write: if true`.
+
+After configuring Firebase, run the app on a connected device or emulator:
+
+```sh
+flutter run
+```
+
+### Build an Android APK
+
+Build a debug APK (no release signing key needed):
+
+```sh
+flutter build apk --debug
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-debug.apk`.
+
+For a distributable release APK, create and protect your own signing key. The Android Gradle configuration reads `android/key.properties` and expects these entries:
+
+```properties
+storePassword=your-keystore-password
+keyPassword=your-key-password
+keyAlias=upload
+storeFile=upload-keystore.jks
+```
+
+Place the keystore at `android/app/upload-keystore.jks`, keep both it and `android/key.properties` private, then build:
+
+```sh
+flutter build apk --release
+```
+
+The release APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Never commit signing keys or passwords.
+
+## Repository Configuration
+
+Firebase client configuration is generated for each developer and is not included in the repository. Firebase client API keys identify an app; they are not substitutes for database security. Keep Firestore rules restrictive, and never commit Firebase Admin service-account keys, signing keys, or passwords. `firebase.json` contains Firebase CLI project/hosting configuration; review its target before deploying hosting or other Firebase resources.
+
+UserOrient integration is optional. Provide your own key at run or build time with `--dart-define=USERORIENT_API_KEY=your-key`; without it, the integration remains disabled. Values compiled into a client app can be extracted, so use only a client-restricted key, never an administrative credential.
+
+If you change Hive model annotations, regenerate the adapters with:
+
+```sh
+dart run build_runner build --delete-conflicting-outputs
+```
 
