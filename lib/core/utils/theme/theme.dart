@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qever/core/utils/constants/constants.dart';
-import 'package:qever/core/utils/theme/appbar_theme.dart';
+import 'package:qever/core/utils/theme/appbar_theme/appbar_theme.dart';
 
 class AppTheme {
   AppTheme._();
@@ -14,7 +14,7 @@ class AppTheme {
       cursorColor: primary,
       selectionHandleColor: primary,
     ),
-    scaffoldBackgroundColor: background,
+    scaffoldBackgroundColor: splashBackground,
     appBarTheme:  QAppBarTheme.lightAppBarTheme
   );
   static ThemeData darkTheme = ThemeData(
