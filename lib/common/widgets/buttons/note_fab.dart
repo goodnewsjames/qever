@@ -2,8 +2,8 @@ import 'package:qever/core/utils/constants/constants.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-class NoteFab extends StatelessWidget {
-  const NoteFab({super.key, required this.onPressed});
+class FabButton extends StatelessWidget {
+  const FabButton({super.key, required this.onPressed});
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {

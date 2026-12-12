@@ -22,18 +22,27 @@ class NoteCard extends StatelessWidget {
   final double maxHeight;
   @override
   Widget build(BuildContext context) {
+    final noteProvider = context.read<NotesProvider>();
+    final textScale =
+        MediaQuery.textScalerOf(context).scale(14) / 14;
+
+    int previewLines(int lines) {
+      final scaledLines = (lines / textScale).ceil();
+      return scaledLines < lines ? scaledLines : lines;
+    }
+
     return GestureDetector(
       onLongPress: () async {
         final shouldDelete =
             await showConfirmationDialog(
               context: context,
-              dialog: "Do you want to delete this note?",
+              dialog: 'Do you want to delete this note?',
             ) ??
             false;
 
-        if (shouldDelete && context.mounted) {
-          context.read<NotesProvider>().deleteNote(note);
-        }
+        if (!shouldDelete || !context.mounted) return;
+
+        await noteProvider.deleteNote(note);
       },
       onTap: () {
         Navigator.push(
@@ -52,6 +61,7 @@ class NoteCard extends StatelessWidget {
           Container(
             width: double.infinity,
             constraints: BoxConstraints(
+              minHeight: isInGrid ? maxHeight : 0,
               maxHeight: maxHeight,
             ),
             decoration: ShapeDecoration(
@@ -66,11 +76,15 @@ class NoteCard extends StatelessWidget {
                 ),
               ),
             ),
-            padding: EdgeInsets.all(12),
+            padding: EdgeInsets.only(
+              left: 12,
+              right: 12,
+              top: 12,
+              bottom: 20,
+            ),
             child: Padding(
               padding: EdgeInsets.only(
-                right: 8,
-                bottom: !isInGrid ? 12 : 0,
+                bottom: !isInGrid ? 16 : 0,
               ),
               child: Column(
                 crossAxisAlignment:
@@ -79,12 +93,14 @@ class NoteCard extends StatelessWidget {
                   if (note.title != null) ...[
                     Padding(
                       padding: const EdgeInsets.only(
-                        right: 10,
+                        right: 16.0,
                       ),
                       child: Text(
                         note.title!,
                         overflow: TextOverflow.ellipsis,
-                        maxLines: isInGrid ? 2 : 1,
+                        maxLines: isInGrid
+                            ? previewLines(2)
+                            : 1,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
@@ -96,8 +112,10 @@ class NoteCard extends StatelessWidget {
                   if (note.tags != null) ...[
                     if (isInGrid)
                       Padding(
-                        padding: const EdgeInsets.only(
-                          right: 10,
+                        padding: EdgeInsets.only(
+                          right: note.title == null
+                              ? 18
+                              : 0,
                         ),
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -115,18 +133,27 @@ class NoteCard extends StatelessWidget {
                   ],
 
                   if (note.content != null)
-                    Expanded(
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top:
+                            note.title == null &&
+                                (note.tags?.isEmpty ?? true)
+                            ? 14
+                            : 0,
+                      ),
                       child: Text(
                         note.content!,
                         softWrap: true,
-                        maxLines: isInGrid ? 8 : 2,
+                        maxLines: isInGrid
+                            ? previewLines(6)
+                            : previewLines(2),
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: grey900,
-                        height: 1.2
+                        style: TextStyle(
+                          color: grey900,
+                          height: 1.2,
                         ),
                       ),
                     ),
-                    
                 ],
               ),
             ),
@@ -135,9 +162,17 @@ class NoteCard extends StatelessWidget {
             top: 10,
             right: 10,
             child: GestureDetector(
+              onTap: () async {
+                await noteProvider.toggleFavorite(note);
+              },
               child: Icon(
-                Icons.star_outline_rounded,
-                color: grey500,
+                size: 26,
+                note.isFavorite
+                    ? Icons.star_rounded
+                    : Icons.star_outline_rounded,
+                color: note.isFavorite
+                    ? gold.withValues(alpha: 0.7)
+                    : grey500,
               ),
             ),
           ),

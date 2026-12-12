@@ -1,36 +1,56 @@
-import 'package:qever/features/notes/controllers/notes_provider.dart';
 import 'package:qever/core/utils/constants/constants.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:provider/provider.dart';
 
 class SearchField extends StatefulWidget {
-  const SearchField({super.key});
+  const SearchField({super.key, required this.controller, required this.hintText});
+
+  final TextEditingController controller;
+  final String hintText;
 
   @override
   State<SearchField> createState() => _SearchFieldState();
 }
 
-class _SearchFieldState extends State<SearchField> {
-  late final TextEditingController searchController;
-  late final NotesProvider notesProvider;
+class _SearchFieldState extends State<SearchField>
+    with WidgetsBindingObserver {
   late final FocusNode searchFocusNode;
+  bool _searchKeyboardWasVisible = false;
 
   @override
   void initState() {
     super.initState();
-    notesProvider = context.read();
-
-    searchController = TextEditingController()
-      ..addListener(() {
-        notesProvider.searchTerm = searchController.text;
-      });
+    WidgetsBinding.instance.addObserver(this);
     searchFocusNode = FocusNode();
   }
 
   @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+
+    final keyboardIsVisible =
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .views
+            .first
+            .viewInsets
+            .bottom >
+        0;
+    if (keyboardIsVisible && searchFocusNode.hasFocus) {
+      _searchKeyboardWasVisible = true;
+    } else if (!keyboardIsVisible &&
+        _searchKeyboardWasVisible) {
+      _searchKeyboardWasVisible = false;
+      widget.controller.clear();
+      searchFocusNode.unfocus();
+    }
+  }
+
+  @override
   void dispose() {
-    searchController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -38,7 +58,7 @@ class _SearchFieldState extends State<SearchField> {
   Widget build(BuildContext context) {
     return TextField(
       focusNode: searchFocusNode,
-      controller: searchController,
+      controller: widget.controller,
       decoration: InputDecoration(
         prefixIconConstraints: BoxConstraints(
           minHeight: 42,
@@ -53,17 +73,17 @@ class _SearchFieldState extends State<SearchField> {
         fillColor: white,
         filled: true,
 
-        hintText: "Search for notes...",
+        hintText: widget.hintText,
         prefixIcon: Icon(Icons.search, size: 24),
         suffixIcon: ListenableBuilder(
-          listenable: searchController,
+          listenable: widget.controller,
           builder: (context, clearButton) =>
-              searchController.text.isNotEmpty
+              widget.controller.text.isNotEmpty
               ? clearButton!
               : const SizedBox.shrink(),
           child: GestureDetector(
             onTap: () {
-              searchController.clear();
+              widget.controller.clear();
               searchFocusNode.unfocus();
             },
             child: Padding(

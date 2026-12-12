@@ -79,7 +79,8 @@ class _ViewOptionsState extends State<ViewOptions> {
                   ? FontAwesomeIcons.tableCellsLarge
                   : FontAwesomeIcons.bars,
               onPressed: () {
-                noteProvider.isGrid = !noteProvider.isGrid;
+                noteProvider.isGrid =
+                    !noteProvider.isGrid;
               },
             ),
           ],

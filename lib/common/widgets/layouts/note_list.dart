@@ -8,16 +8,26 @@ class NoteList extends StatelessWidget {
   final List<Note> notes;
   @override
   Widget build(BuildContext context) {
+    final textScale =
+        MediaQuery.textScalerOf(context).scale(14) / 14;
+    final cardScale = textScale <= 1.0
+        ? 1.0
+        : 1.0 + (textScale - 1.0) * 0.5;
+    final cardHeight = 110.0 * cardScale;
+
     return DiffAnimatedList<Note>(
       items: notes,
       itemKey: (note) => note.id,
-      padding: EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(
+        top: cardScale > 1.0 ? 12 : 0,
+        bottom: cardScale > 1.0 ? 36 : 16,
+      ),
       itemBuilder: (context, note, index) {
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: NoteCard(
             key: ValueKey(note.id),
-            maxHeight: 110,
+            maxHeight: cardScale > 1.0 ? cardHeight : 110,
             isInGrid: false,
             note: note,
           ),

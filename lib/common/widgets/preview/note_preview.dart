@@ -237,7 +237,7 @@ class NotePreview extends StatelessWidget {
             TextSpan(
               style: isChecked
                   ? TextStyle(
-                      color: textColor.withOpacity(0.55),
+                      color: textColor.withValues(alpha: 0.55),
                       decoration:
                           TextDecoration.lineThrough,
                     )
